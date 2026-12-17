@@ -213,7 +213,7 @@
     if (q.type === 'branch') {
       const pills = BRANCHES.map((b, j) =>
         `<label><input type="radio" name="${q.key}" value="${esc(b)}"${j === 0 ? ' required' : ''}><span>${esc(b)}</span></label>`).join('');
-      return `<fieldset class="q" data-key="${q.key}" style="--d:${i * 35}ms">${head}<legend class="q-title">${esc(q.label)}<span class="q-tag">בחירה</span></legend><div class="pills">${pills}</div></fieldset>`;
+      return `<div class="q" role="radiogroup" aria-labelledby="t-${q.key}" data-key="${q.key}" style="--d:${i * 35}ms">${head}<div class="q-title" id="t-${q.key}">${esc(q.label)}<span class="q-tag">בחירה</span></div><div class="pills">${pills}</div></div>`;
     }
     const ph = q.placeholder || (q.label.startsWith('המדור') ? 'שם המדור' : '');
     return `<div class="q" data-key="${q.key}" style="--d:${i * 35}ms">${head}<label class="q-title" for="f-${q.key}">${esc(q.label)}<span class="q-tag">מלל חופשי</span></label>` +
