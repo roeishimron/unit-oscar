@@ -14,7 +14,7 @@
   };
 
   // רשימת הענפים. להוסיף/להסיר כאן, ולעדכן גם את BRANCHES ב-Code.gs
-  const BRANCHES = ['ענף 1', 'ענף 2', 'ענף 3', 'ענף 4', 'ענף 5', 'ענף 6', 'ענף 7'];
+  const BRANCHES = ['הענף של עומר', 'הענף של אילון', 'הענף של עמרי', 'הענף של עדי', 'הענף של שי', 'הענף של מעין', 'הענף של בר'];
 
   // השאלות. type: 'text' = מלל חופשי, 'branch' = בחירת ענף.
   // ה-key חייב להופיע גם ב-COLUMNS ב-Code.gs, באותו סדר.
@@ -152,13 +152,16 @@
   }
   input[type=text]::placeholder { color: var(--muted); opacity: .7; }
   input[type=text]:focus { border-color: var(--a1); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a1) 20%, transparent); }
-  .pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+  .pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
   .pills label { position: relative; }
   .pills input { position: absolute; opacity: 0; inset: 0; margin: 0; }
   .pills span { display: grid; place-items: center; height: 50px; border-radius: 14px; border: 2px solid var(--line); background: var(--field);
                 font-weight: 700; cursor: pointer; transition: transform .12s, background .15s, color .15s, border-color .15s; user-select: none; }
   .pills label:hover span { border-color: color-mix(in srgb, var(--a1) 50%, transparent); }
   .pills input:checked + span { background: linear-gradient(135deg, var(--a1), var(--a2)); color: #fff; border-color: transparent; transform: scale(1.06); box-shadow: 0 8px 20px color-mix(in srgb, var(--a2) 35%, transparent); }
+  .pills input:disabled + span { opacity: .35; text-decoration: line-through; cursor: not-allowed; transform: none; }
+  .own-note { margin: -4px 0 12px; font-size: 13px; color: var(--muted, #aaa); }
+  .q[data-key="branch"] .own-note { display: none; }
   .pills input:focus-visible + span { box-shadow: 0 0 0 4px color-mix(in srgb, var(--a1) 30%, transparent); }
   .actions { display: grid; gap: 12px; justify-items: center; padding: 12px 0 0; }
   .submit { font: inherit; font-size: 20px; font-weight: 900; border: 0; border-radius: 999px; padding: 18px 40px; width: 100%; max-width: 420px; cursor: pointer;
@@ -212,8 +215,8 @@
     const head = `<div class="q-head"><span class="q-emoji" aria-hidden="true">${q.emoji || '⭐'}</span><span class="q-num">${num}</span></div>`;
     if (q.type === 'branch') {
       const pills = BRANCHES.map((b, j) =>
-        `<label><input type="radio" name="${q.key}" value="${esc(b)}"${j === 0 ? ' required' : ''}><span>${esc(b)}</span></label>`).join('');
-      return `<div class="q" role="radiogroup" aria-labelledby="t-${q.key}" data-key="${q.key}" style="--d:${i * 35}ms">${head}<div class="q-title" id="t-${q.key}">${esc(q.label)}<span class="q-tag">בחירה</span></div><div class="pills">${pills}</div></div>`;
+        `<label><input type="radio" name="${q.key}" value="${esc(b)}" required><span>${esc(b)}</span></label>`).join('');
+      return `<div class="q" role="radiogroup" aria-labelledby="t-${q.key}" data-key="${q.key}" style="--d:${i * 35}ms">${head}<div class="q-title" id="t-${q.key}">${esc(q.label)}<span class="q-tag">בחירה</span></div><p class="own-note" hidden>על הענף שלך אי אפשר להצביע 😉</p><div class="pills">${pills}</div></div>`;
     }
     const ph = q.placeholder || (q.label.startsWith('המדור') ? 'שם המדור' : '');
     return `<div class="q" data-key="${q.key}" style="--d:${i * 35}ms">${head}<label class="q-title" for="f-${q.key}">${esc(q.label)}<span class="q-tag">מלל חופשי</span></label>` +
@@ -234,6 +237,21 @@
     $('bar-label').textContent = `${n} מתוך ${total}`;
     $('bar-cheer').textContent = CHEERS.filter(([min]) => n >= min).pop()[1];
   }
+  // אי אפשר להצביע לענף שלך: נועלים אותו בכל שאלות ה״איזה ענף״
+  function lockOwnBranch() {
+    const own = (form.querySelector('input[name="branch"]:checked') || {}).value || '';
+    for (const q of QUESTIONS) {
+      if (q.type !== 'branch' || q.key === 'branch') continue;
+      const card = document.querySelector(`.q[data-key="${q.key}"]`);
+      card.querySelector('.own-note').hidden = !own;
+      card.querySelectorAll('input').forEach((inp) => {
+        const mine = inp.value === own;
+        if (mine && inp.checked) inp.checked = false;
+        inp.disabled = mine;
+      });
+    }
+  }
+  form.addEventListener('change', (e) => { if (e.target.name === 'branch') { lockOwnBranch(); updateProgress(); } });
   form.addEventListener('input', updateProgress);
   form.addEventListener('change', updateProgress);
 
@@ -253,6 +271,7 @@
     already_submitted: 'החשבון הזה כבר הצביע. קול אחד לאיש 😉',
     missing_answers: 'חסרות תשובות. מלאו את כל השאלות.',
     bad_request: 'משהו בבקשה השתבש. רעננו את הדף ונסו שוב.',
+    own_branch: 'אי אפשר להצביע לענף שלך 😉',
     busy: 'עומס רגעי. נסו שוב עוד שנייה.',
     server_error: 'משהו השתבש אצלנו. נסו שוב.',
   };
