@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>פרסי הענף</title>
+<script>
+  // ===== CONFIG: להדביק כאן את הערכים שלכם =====
+  const CONFIG = {
+    // OAuth 2.0 Client ID (סוג: Web application) מ-Google Cloud Console
+    CLIENT_ID: '862549171768-1sng0152lufbduirv60s3lgb2lh8cbl6.apps.googleusercontent.com',
+    // כתובת ה-Web app של Apps Script (נגמרת ב-/exec)
+    WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbzmmilUAglp9U7in5f808BGqk003EJmchTRx2hpSTiFAa6maHouQL1T4mkYKdxr11WU/exec',
+  };
+
+  // רשימת הענפים. להוסיף/להסיר כאן, ולעדכן גם את BRANCHES ב-Code.gs
+  const BRANCHES = ['ענף 1', 'ענף 2', 'ענף 3', 'ענף 4', 'ענף 5', 'ענף 6', 'ענף 7'];
+
+  // השאלות. type: 'text' = מלל חופשי, 'branch' = בחירת ענף.
+  // ה-key חייב להופיע גם ב-COLUMNS ב-Code.gs, באותו סדר.
+  const QUESTIONS = [
+    { key: 'name',   label: 'שם',                                              type: 'text',   emoji: '👋', placeholder: 'איך קוראים לך?' },
+    { key: 'branch', label: 'ענף',                                             type: 'branch', emoji: '🏠' },
+    { key: 'q01', label: 'המדור הכי צהוב',                                     type: 'text',   emoji: '💛' },
+    { key: 'q02', label: 'הענף הכי בכושר',                                     type: 'branch', emoji: '💪' },
+    { key: 'q03', label: 'הענף הכי בומר',                                      type: 'branch', emoji: '👴' },
+    { key: 'q04', label: 'המדור הכי מבצעי',                                    type: 'text',   emoji: '🎯' },
+    { key: 'q05', label: 'המדור שהכי סביר שהוא משת״פ איראני',                  type: 'text',   emoji: '🕵️' },
+    { key: 'q06', label: 'המדור המתוקצב ביותר',                                type: 'text',   emoji: '💰' },
+    { key: 'q07', label: 'הרע״ן הכי מפחיד',                                    type: 'text',   emoji: '😱', placeholder: 'מי?' },
+    { key: 'q08', label: 'הענף שהכי סביר שינצח במכות',                         type: 'branch', emoji: '🥊' },
+    { key: 'q09', label: 'הענף הכי חמוד',                                      type: 'branch', emoji: '🧸' },
+    { key: 'q10', label: 'הענף שהכי צריך את מאריק',                            type: 'branch', emoji: '🆘' },
+    { key: 'q11', label: 'המדור הכי חברתי',                                    type: 'text',   emoji: '🥳' },
+    { key: 'q12', label: 'המדור ששורף הכי הרבה קלוריות מללכת מהמשרד לטלפון',  type: 'text',   emoji: '🔥' },
+    { key: 'q13', label: 'המדור שיוצא הכי הרבה ליציאות צוותיות/ מדוריות',      type: 'text',   emoji: '🍻' },
+    { key: 'q14', label: 'המדור הכי ב״ם',                                      type: 'text',   emoji: '😴' },
+    { key: 'q15', label: 'המדור שמארח הכי טוב',                                type: 'text',   emoji: '🍕' },
+  ];
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf7ff; --bg2: #fff3f8; --card: rgba(255,255,255,.82); --text: #1a1033; --muted: #6b5f86;
+    --line: rgba(110,60,200,.16); --field: #ffffff;
+    --a1: #7c3aed; --a2: #ec4899; --a3: #f59e0b; --ink: #ffffff;
+    --glow: 0 10px 30px rgba(124,58,237,.18); --danger: #d6264f; --ok: #16a34a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b0716; --bg2: #160a24; --card: rgba(26,16,48,.78); --text: #f4efff; --muted: #b3a6d6;
+      --line: rgba(190,150,255,.18); --field: rgba(255,255,255,.05);
+      --a1: #a78bfa; --a2: #f472b6; --a3: #fbbf24; --ink: #12091f;
+      --glow: 0 0 40px rgba(167,139,250,.25); --danger: #ff7a95; --ok: #4ade80;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0716; --bg2: #160a24; --card: rgba(26,16,48,.78); --text: #f4efff; --muted: #b3a6d6;
+    --line: rgba(190,150,255,.18); --field: rgba(255,255,255,.05);
+    --a1: #a78bfa; --a2: #f472b6; --a3: #fbbf24; --ink: #12091f;
+    --glow: 0 0 40px rgba(167,139,250,.25); --danger: #ff7a95; --ok: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--text); min-height: 100vh;
+    font: 17px/1.55 Rubik, system-ui, "Segoe UI", Arial, sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, color-mix(in srgb, var(--a2) 22%, transparent), transparent 70%),
+      radial-gradient(800px 500px at 0% 10%, color-mix(in srgb, var(--a1) 22%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--bg), var(--bg2));
+    background-attachment: fixed;
+    padding: 0 16px 80px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div style="max-width:680px;margin:0 auto;padding:48px 0 28px;text-align:center;">
+    <div style="display:inline-block;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;color:var(--muted);">🏆 הצבעה רשמית* &nbsp;·&nbsp; *רשמית בערך</div>
+    <h1 class="hero-title" style="margin:18px 0 10px;font-size:clamp(44px,11vw,84px);line-height:.95;font-weight:900;letter-spacing:-.02em;">פרסי הענף</h1>
+    <p style="margin:0 auto;max-width:460px;font-size:clamp(17px,4.5vw,20px);color:var(--muted);">15 קטגוריות. אפס רחמים. קול אחד לכל חשבון גוגל, אז תבחרו טוב 😈</p>
+  </div>
+</header>
+
+<style>
+  .hero-title {
+    background: linear-gradient(90deg, var(--a1), var(--a2), var(--a3), var(--a2), var(--a1));
+    background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shimmer 6s linear infinite;
+  }
+  @keyframes shimmer { to { background-position: 300% 0; } }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 22px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--glow); }
+  .notice { border-radius: 14px; padding: 12px 16px; margin: 0 0 16px; font-size: 15px; font-weight: 600; color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+  .signin { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .step { font-weight: 800; font-size: 19px; }
+  .hint { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .user { display: none; align-items: center; gap: 12px; }
+  .user img { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--a2); background: var(--line); }
+  .user .email { color: var(--muted); font-size: 14px; direction: ltr; text-align: right; }
+  .link-btn { background: none; border: 0; padding: 0; color: var(--a1); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .signed-in .user { display: flex; }
+  .signed-in #gsi-button, .signed-in .signin-copy { display: none; }
+  .progress { position: sticky; top: 0; z-index: 5; padding: 12px 0; margin-bottom: 6px; }
+  .bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--a1), var(--a2), var(--a3)); transition: width .35s cubic-bezier(.2,.8,.2,1); }
+  .bar-text { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 6px; }
+</style>
+<main class="wrap">
+  <p class="notice" id="config-warning" hidden>ההגדרה לא הושלמה: צריך להדביק Client ID וכתובת Web app ב-CONFIG בראש index.html.</p>
+
+  <section class="panel signin" id="signin">
+    <div class="signin-copy">
+      <div class="step">שלב 1: מזדהים 🔐</div>
+      <p class="hint">רק השם והמייל מגוגל עוברים לטופס.</p>
+    </div>
+    <div id="gsi-button"></div>
+    <div class="user" aria-live="polite">
+      <img id="user-pic" alt="" referrerpolicy="no-referrer">
+      <div>
+        <div id="user-name" style="font-weight:700;"></div>
+        <div class="email" id="user-email"></div>
+      </div>
+      <button type="button" class="link-btn" id="signout">לא את/ה?</button>
+    </div>
+  </section>
+
+  <div class="progress" id="progress-wrap">
+    <div class="bar"><i id="bar"></i></div>
+    <div class="bar-text"><span id="bar-label">0 מתוך 17</span><span id="bar-cheer">יאללה מתחילים 🚀</span></div>
+  </div>
+
+<style>
+  form { display: grid; gap: 16px; }
+  .q { border: 1px solid var(--line); margin: 0; min-width: 0; background: var(--card); border-radius: 22px; padding: 20px 20px 22px;
+       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: transform .2s, border-color .2s, box-shadow .2s;
+       animation: rise .5s both cubic-bezier(.2,.8,.2,1); animation-delay: var(--d, 0ms); }
+  .q:focus-within { border-color: color-mix(in srgb, var(--a1) 55%, transparent); box-shadow: var(--glow); transform: translateY(-2px); }
+  .q.answered .q-num { background: linear-gradient(90deg, var(--a1), var(--a2)); color: #fff; border-color: transparent; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  .q-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .q-emoji { font-size: 34px; line-height: 1; display: inline-block; transition: transform .25s; }
+  .q:focus-within .q-emoji, .q.answered .q-emoji { transform: scale(1.18) rotate(-8deg); }
+  .q-num { font-size: 12px; font-weight: 800; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); transition: all .2s; direction: ltr; }
+  .q-title { display: block; padding: 0; font-size: clamp(20px, 5vw, 24px); font-weight: 800; line-height: 1.25; margin: 0 0 14px; }
+  .q-tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--muted); margin-inline-start: 8px; vertical-align: middle; }
+  input[type=text] {
+    width: 100%; font: inherit; font-size: 18px; color: var(--text); background: var(--field);
+    border: 2px solid var(--line); border-radius: 14px; padding: 13px 16px; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=text]::placeholder { color: var(--muted); opacity: .7; }
+  input[type=text]:focus { border-color: var(--a1); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a1) 20%, transparent); }
+  .pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+  .pills label { position: relative; }
+  .pills input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+  .pills span { display: grid; place-items: center; height: 50px; border-radius: 14px; border: 2px solid var(--line); background: var(--field);
+                font-weight: 700; cursor: pointer; transition: transform .12s, background .15s, color .15s, border-color .15s; user-select: none; }
+  .pills label:hover span { border-color: color-mix(in srgb, var(--a1) 50%, transparent); }
+  .pills input:checked + span { background: linear-gradient(135deg, var(--a1), var(--a2)); color: #fff; border-color: transparent; transform: scale(1.06); box-shadow: 0 8px 20px color-mix(in srgb, var(--a2) 35%, transparent); }
+  .pills input:focus-visible + span { box-shadow: 0 0 0 4px color-mix(in srgb, var(--a1) 30%, transparent); }
+  .actions { display: grid; gap: 12px; justify-items: center; padding: 12px 0 0; }
+  .submit { font: inherit; font-size: 20px; font-weight: 900; border: 0; border-radius: 999px; padding: 18px 40px; width: 100%; max-width: 420px; cursor: pointer;
+            color: #fff; background: linear-gradient(90deg, var(--a1), var(--a2), var(--a3), var(--a2), var(--a1)); background-size: 300% 100%;
+            animation: shimmer 4s linear infinite; box-shadow: 0 12px 30px color-mix(in srgb, var(--a2) 40%, transparent); transition: transform .1s, opacity .2s, filter .2s; }
+  .submit:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); }
+  .submit:active:not(:disabled) { transform: translateY(1px); }
+  .submit:disabled { opacity: .4; cursor: not-allowed; animation: none; filter: grayscale(.6); box-shadow: none; }
+  .status { font-size: 15px; font-weight: 600; color: var(--muted); text-align: center; min-height: 1.5em; }
+  .status.error { color: var(--danger); }
+  .done { display: none; text-align: center; padding: 40px 20px; }
+  .done .big { font-size: 72px; line-height: 1; animation: pop .6s cubic-bezier(.2,1.6,.4,1) both; }
+  .done h2 { margin: 14px 0 6px; font-size: clamp(30px, 8vw, 44px); font-weight: 900; }
+  .done p { margin: 0; color: var(--muted); }
+  @keyframes pop { from { transform: scale(0) rotate(-30deg); } }
+  .is-done form, .is-done #signin, .is-done #progress-wrap { display: none; }
+  .is-done .done { display: block; }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 3px solid currentColor; border-left-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; margin-inline-end: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .confetti { position: fixed; top: -20px; width: 10px; height: 16px; z-index: 50; pointer-events: none; border-radius: 3px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate3d(var(--x), 110vh, 0) rotate(var(--r)); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+  <form id="form" novalidate>
+    <div id="questions" style="display:grid;gap:16px;"></div>
+    <div class="actions">
+      <button type="submit" class="submit" id="submit" disabled>שולחים את ההצבעה 🚀</button>
+      <div class="status" id="status" role="status" aria-live="polite">קודם מזדהים עם גוגל, ואז אפשר לשלוח.</div>
+    </div>
+  </form>
+
+  <section class="panel done" id="done">
+    <div class="big">🏆</div>
+    <h2>ההצבעה נקלטה!</h2>
+    <p id="done-text">תודה שהשתתפת. התוצאות יפורסמו בטקס 🎤</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const form = $('form'), submitBtn = $('submit'), statusEl = $('status');
+  const ANSWER_KEYS = QUESTIONS.map((q) => q.key);
+  const total = QUESTIONS.length;
+
+  // ===== בניית השאלות =====
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  $('questions').innerHTML = QUESTIONS.map((q, i) => {
+    const num = String(i + 1).padStart(2, '0') + ' / ' + total;
+    const head = `<div class="q-head"><span class="q-emoji" aria-hidden="true">${q.emoji || '⭐'}</span><span class="q-num">${num}</span></div>`;
+    if (q.type === 'branch') {
+      const pills = BRANCHES.map((b, j) =>
+        `<label><input type="radio" name="${q.key}" value="${esc(b)}"${j === 0 ? ' required' : ''}><span>${esc(b)}</span></label>`).join('');
+      return `<fieldset class="q" data-key="${q.key}" style="--d:${i * 35}ms">${head}<legend class="q-title">${esc(q.label)}<span class="q-tag">בחירה</span></legend><div class="pills">${pills}</div></fieldset>`;
+    }
+    const ph = q.placeholder || (q.label.startsWith('המדור') ? 'שם המדור' : '');
+    return `<div class="q" data-key="${q.key}" style="--d:${i * 35}ms">${head}<label class="q-title" for="f-${q.key}">${esc(q.label)}<span class="q-tag">מלל חופשי</span></label>` +
+           `<input type="text" id="f-${q.key}" name="${q.key}" maxlength="100" required autocomplete="${q.key === 'name' ? 'name' : 'off'}" placeholder="${esc(ph)}"></div>`;
+  }).join('');
+
+  // ===== פס התקדמות =====
+  const CHEERS = [[0, 'יאללה מתחילים 🚀'], [1, 'יצאנו לדרך 🔥'], [5, 'אש, ממשיכים 💥'], [9, 'חצי דרך! 🙌'], [13, 'כמעט שם 😤'], [total, 'מושלם! שולחים 🏁']];
+  function updateProgress() {
+    const fd = new FormData(form);
+    let n = 0;
+    for (const q of QUESTIONS) {
+      const ok = String(fd.get(q.key) || '').trim() !== '';
+      if (ok) n++;
+      document.querySelector(`.q[data-key="${q.key}"]`).classList.toggle('answered', ok);
+    }
+    $('bar').style.width = (n / total * 100) + '%';
+    $('bar-label').textContent = `${n} מתוך ${total}`;
+    $('bar-cheer').textContent = CHEERS.filter(([min]) => n >= min).pop()[1];
+  }
+  form.addEventListener('input', updateProgress);
+  form.addEventListener('change', updateProgress);
+
+  // ===== התחברות עם גוגל =====
+  // ה-ID token נשמר רק בזיכרון (משתנה), לא ב-localStorage/sessionStorage/cookies.
+  let idToken = null, tokenExpMs = 0, busy = false;
+  const configured = !/YOUR_/.test(CONFIG.CLIENT_ID + CONFIG.WEB_APP_URL);
+  if (!configured) $('config-warning').hidden = false;
+
+  const ERRORS = {
+    missing_token: 'צריך קודם להתחבר עם גוגל.',
+    invalid_token: 'לא הצלחנו לאמת את ההתחברות. נסו להתחבר שוב.',
+    wrong_audience: 'הטופס לא מוגדר נכון (Client ID לא תואם).',
+    wrong_issuer: 'לא הצלחנו לאמת את ההתחברות. נסו להתחבר שוב.',
+    email_not_verified: 'כתובת המייל בחשבון הגוגל לא מאומתת.',
+    token_expired: 'ההתחברות פגה. התחברו שוב ושלחו.',
+    already_submitted: 'החשבון הזה כבר הצביע. קול אחד לאיש 😉',
+    missing_answers: 'חסרות תשובות. מלאו את כל השאלות.',
+    bad_request: 'משהו בבקשה השתבש. רעננו את הדף ונסו שוב.',
+    busy: 'עומס רגעי. נסו שוב עוד שנייה.',
+    server_error: 'משהו השתבש אצלנו. נסו שוב.',
+  };
+
+  function setStatus(text, isError) { statusEl.textContent = text; statusEl.classList.toggle('error', !!isError); }
+  const tokenValid = () => !!idToken && Date.now() < tokenExpMs - 30000;
+  const refreshButton = () => { submitBtn.disabled = busy || !configured || !tokenValid(); };
+
+  // פענוח ה-JWT לתצוגה בלבד. האימות האמיתי קורה ב-Code.gs.
+  function decodeJwt(token) {
+    const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function onCredential(response) {
+    try {
+      const claims = decodeJwt(response.credential);
+      idToken = response.credential;
+      tokenExpMs = claims.exp * 1000;
+      $('user-name').textContent = claims.name || '';
+      $('user-email').textContent = claims.email || '';
+      if (claims.picture) $('user-pic').src = claims.picture; else $('user-pic').removeAttribute('src');
+      $('signin').classList.add('signed-in');
+      const nameField = $('f-name');
+      if (nameField && !nameField.value && claims.name) { nameField.value = claims.name; updateProgress(); }
+      setStatus('מחובר/ת! עכשיו מצביעים 👇');
+    } catch (e) {
+      signOut(); setStatus(ERRORS.invalid_token, true);
+    }
+    refreshButton();
+  }
+
+  function signOut() {
+    idToken = null; tokenExpMs = 0;
+    $('signin').classList.remove('signed-in');
+    if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+    setStatus('קודם מזדהים עם גוגל, ואז אפשר לשלוח.');
+    refreshButton();
+  }
+  $('signout').addEventListener('click', signOut);
+
+  window.onGoogleLibraryLoad = () => {
+    if (!configured) return;
+    google.accounts.id.initialize({ client_id: CONFIG.CLIENT_ID, callback: onCredential, auto_select: false, cancel_on_tap_outside: true, ux_mode: 'popup' });
+    google.accounts.id.renderButton($('gsi-button'), { type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'he' });
+  };
+
+  setInterval(() => { if (idToken && !tokenValid()) { signOut(); setStatus(ERRORS.token_expired, true); } }, 15000);
+
+  // ===== קונפטי =====
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const colors = ['#7c3aed', '#ec4899', '#f59e0b', '#22d3ee', '#4ade80', '#f472b6'];
+    for (let i = 0; i < 140; i++) {
+      const c = document.createElement('i');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[i % colors.length];
+      c.style.setProperty('--x', (Math.random() * 200 - 100) + 'px');
+      c.style.setProperty('--r', (Math.random() * 1440 - 720) + 'deg');
+      c.style.animationDuration = (2.2 + Math.random() * 2) + 's';
+      c.style.animationDelay = (Math.random() * .4) + 's';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5000);
+    }
+  }
+
+  // ===== שליחה =====
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    if (!tokenValid()) { signOut(); setStatus(ERRORS.token_expired, true); return; }
+    if (!form.reportValidity()) { setStatus(ERRORS.missing_answers, true); return; }
+
+    const fd = new FormData(form);
+    const answers = {};
+    for (const key of ANSWER_KEYS) answers[key] = String(fd.get(key) || '').trim();
+
+    busy = true; refreshButton();
+    submitBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span>שולחים...';
+    setStatus('');
+
+    try {
+      // text/plain = בקשת CORS פשוטה, בלי preflight.
+      const res = await fetch(CONFIG.WEB_APP_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ idToken, answers }), redirect: 'follow',
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.body.classList.add('is-done');
+        idToken = null;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        confetti();
+      } else {
+        if (['invalid_token', 'token_expired', 'wrong_issuer'].includes(data.error)) signOut();
+        setStatus(ERRORS[data.error] || ERRORS.server_error, true);
+      }
+    } catch (err) {
+      setStatus('אין חיבור לשרת. בדקו את האינטרנט ונסו שוב.', true);
+    } finally {
+      busy = false;
+      submitBtn.textContent = 'שולחים את ההצבעה 🚀';
+      refreshButton();
+    }
+  });
+
+  updateProgress();
+})();
+</script>
+<!-- נטען אחרי הסקריפט למעלה כדי ש-onGoogleLibraryLoad כבר יהיה מוגדר -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</body>
+</html>
